@@ -1,0 +1,1412 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粤语翻译工具</title>
+    <style>
+        /* 全局重置 & 基础 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 880px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            padding: 28px 32px 32px;
+            transition: all 0.2s;
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-left .icon {
+            font-size: 26px;
+            line-height: 1;
+        }
+
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: #0f172a;
+        }
+
+        .header-left .badge {
+            font-size: 12px;
+            background: #eef2f6;
+            color: #475569;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-weight: 500;
+            margin-left: 4px;
+        }
+
+        .direction-switch {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f4f9;
+            padding: 4px;
+            border-radius: 40px;
+            flex-shrink: 0;
+        }
+
+        .direction-switch button {
+            border: none;
+            background: transparent;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .direction-switch button.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .direction-switch button:hover:not(.active) {
+            color: #1e293b;
+        }
+
+        .direction-arrow {
+            color: #94a3b8;
+            font-size: 14px;
+            padding: 0 2px;
+            user-select: none;
+        }
+
+        /* 翻译区域 — 双栏 */
+        .translate-area {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-label .lang-tag {
+            background: #eef2f6;
+            padding: 0 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #334155;
+            line-height: 20px;
+        }
+
+        .panel textarea {
+            width: 100%;
+            height: 180px;
+            padding: 14px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 15px;
+            font-family: inherit;
+            color: #0f172a;
+            background: #fafcff;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            line-height: 1.6;
+        }
+
+        .panel textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+            background: #ffffff;
+        }
+
+        .panel textarea::placeholder {
+            color: #aab4c2;
+        }
+
+        .panel textarea.result-area {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .panel textarea.result-area:focus {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            box-shadow: none;
+        }
+
+        /* 控制栏 */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 4px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f4f9;
+        }
+
+        .controls .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #0f172a;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: #f1f4f9;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #64748b;
+            border: 1.5px solid #e2e8f0;
+        }
+
+        .btn-outline:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .btn-swap {
+            background: transparent;
+            color: #64748b;
+            padding: 8px 12px;
+            font-size: 18px;
+        }
+
+        .btn-swap:hover {
+            background: #f1f4f9;
+            color: #0f172a;
+        }
+
+        .btn-clear {
+            color: #94a3b8;
+            background: transparent;
+            padding: 8px 14px;
+            font-size: 13px;
+        }
+
+        .btn-clear:hover {
+            color: #ef4444;
+            background: #fef2f2;
+        }
+
+        /* 底部信息 */
+        .footer {
+            margin-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: #94a3b8;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer .dict-count {
+            background: #f1f4f9;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .footer .tip {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 700px) {
+            .app {
+                padding: 20px 16px 24px;
+            }
+
+            .translate-area {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .panel textarea {
+                height: 140px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+            }
+
+            .header-left h1 {
+                font-size: 19px;
+            }
+
+            .direction-switch {
+                align-self: flex-start;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .controls .btn-group {
+                justify-content: center;
+            }
+
+            .footer {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .controls .btn-group button {
+                padding: 6px 14px;
+                font-size: 13px;
+            }
+        }
+
+        /* 滚动条美化 */
+        textarea::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        textarea::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        textarea::-webkit-scrollbar-thumb {
+            background: #d1d9e6;
+            border-radius: 10px;
+        }
+
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: #b0bac8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app" id="app">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="header-left">
+                <span class="icon">🀄</span>
+                <h1>粤语翻译</h1>
+                <span class="badge">双向</span>
+            </div>
+            <div class="direction-switch">
+                <button id="dirZhToYue" class="active" data-dir="zh2yue">普 → 粤</button>
+                <span class="direction-arrow">|</span>
+                <button id="dirYueToZh" data-dir="yue2zh">粤 → 普</button>
+            </div>
+        </div>
+
+        <!-- 翻译区 -->
+        <div class="translate-area">
+            <!-- 左栏：输入 -->
+            <div class="panel">
+                <div class="panel-label">
+                    输入
+                    <span class="lang-tag" id="inputLangTag">普通话</span>
+                </div>
+                <textarea id="inputText" placeholder="请输入要翻译的文本…"></textarea>
+            </div>
+            <!-- 右栏：输出 -->
+            <div class="panel">
+                <div class="panel-label">
+                    翻译结果
+                    <span class="lang-tag" id="outputLangTag">粤语</span>
+                </div>
+                <textarea id="outputText" class="result-area" readonly placeholder="翻译结果将显示在这里…"></textarea>
+            </div>
+        </div>
+
+        <!-- 控制栏 -->
+        <div class="controls">
+            <div class="btn-group">
+                <button id="btnTranslate" class="btn-primary">✧ 翻译</button>
+                <button id="btnSwap" class="btn-swap" title="交换输入输出">⇄</button>
+                <button id="btnClear" class="btn-clear">清空</button>
+            </div>
+            <div class="btn-group">
+                <button id="btnCopy" class="btn-outline">📋 复制结果</button>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer">
+            <span class="dict-count">📖 收录 <span id="dictCount">0</span> 个词条</span>
+            <span class="tip">基于词典匹配 · 日常用语覆盖</span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  1. 词典数据（普 ↔ 粤）
+        // ============================================================
+        const DICT_DATA = [
+            // ---- 人称 / 代词 ----
+            { zh: "我", yue: "我" },
+            { zh: "你", yue: "你" },
+            { zh: "您", yue: "您" },
+            { zh: "他", yue: "佢" },
+            { zh: "她", yue: "佢" },
+            { zh: "它", yue: "佢" },
+            { zh: "我们", yue: "我哋" },
+            { zh: "你们", yue: "你哋" },
+            { zh: "他们", yue: "佢哋" },
+            { zh: "她们", yue: "佢哋" },
+            { zh: "它们", yue: "佢哋" },
+            { zh: "大家", yue: "大家" },
+            { zh: "自己", yue: "自己" },
+            { zh: "别人", yue: "人哋" },
+            { zh: "谁", yue: "边个" },
+            { zh: "哪位", yue: "边位" },
+            { zh: "什么", yue: "乜嘢" },
+            { zh: "怎么", yue: "点样" },
+            { zh: "怎样", yue: "点样" },
+            { zh: "为什么", yue: "点解" },
+            { zh: "哪儿", yue: "边度" },
+            { zh: "哪里", yue: "边度" },
+            { zh: "什么时候", yue: "几时" },
+            { zh: "几时", yue: "几时" },
+            { zh: "多少", yue: "几多" },
+            { zh: "怎么啦", yue: "点解嘅" },
+
+            // ---- 常用动词 ----
+            { zh: "是", yue: "系" },
+            { zh: "在", yue: "喺" },
+            { zh: "有", yue: "有" },
+            { zh: "没有", yue: "冇" },
+            { zh: "不", yue: "唔" },
+            { zh: "不要", yue: "唔好" },
+            { zh: "不是", yue: "唔系" },
+            { zh: "可以", yue: "可以" },
+            { zh: "不可以", yue: "唔可以" },
+            { zh: "能够", yue: "能够" },
+            { zh: "会", yue: "会" },
+            { zh: "不会", yue: "唔会" },
+            { zh: "想", yue: "谂" },
+            { zh: "觉得", yue: "觉得" },
+            { zh: "知道", yue: "知道" },
+            { zh: "不知道", yue: "唔知" },
+            { zh: "明白", yue: "明白" },
+            { zh: "不明白", yue: "唔明" },
+            { zh: "喜欢", yue: "钟意" },
+            { zh: "爱", yue: "爱" },
+            { zh: "讨厌", yue: "憎" },
+            { zh: "害怕", yue: "惊" },
+            { zh: "担心", yue: "担心" },
+            { zh: "生气", yue: "嬲" },
+            { zh: "开心", yue: "开心" },
+            { zh: "难过", yue: "难过" },
+            { zh: "伤心", yue: "伤心" },
+            { zh: "吃", yue: "食" },
+            { zh: "喝", yue: "饮" },
+            { zh: "看", yue: "睇" },
+            { zh: "看见", yue: "睇到" },
+            { zh: "听", yue: "听" },
+            { zh: "听见", yue: "听到" },
+            { zh: "说", yue: "讲" },
+            { zh: "说话", yue: "讲话" },
+            { zh: "问", yue: "问" },
+            { zh: "答", yue: "答" },
+            { zh: "走", yue: "行" },
+            { zh: "跑", yue: "跑" },
+            { zh: "跳", yue: "跳" },
+            { zh: "坐", yue: "坐" },
+            { zh: "站", yue: "企" },
+            { zh: "拿", yue: "拎" },
+            { zh: "给", yue: "俾" },
+            { zh: "找", yue: "搵" },
+            { zh: "等", yue: "等" },
+            { zh: "等一会儿", yue: "等阵" },
+            { zh: "等一下", yue: "等一阵" },
+            { zh: "睡觉", yue: "瞓觉" },
+            { zh: "起床", yue: "起身" },
+            { zh: "上班", yue: "返工" },
+            { zh: "下班", yue: "收工" },
+            { zh: "回家", yue: "返屋企" },
+            { zh: "去", yue: "去" },
+            { zh: "来", yue: "嚟" },
+            { zh: "过来", yue: "过嚟" },
+            { zh: "回去", yue: "返去" },
+            { zh: "出去", yue: "出去" },
+            { zh: "进来", yue: "入嚟" },
+            { zh: "买", yue: "买" },
+            { zh: "卖", yue: "卖" },
+            { zh: "做", yue: "做" },
+            { zh: "工作", yue: "做嘢" },
+            { zh: "玩", yue: "玩" },
+            { zh: "休息", yue: "休息" },
+            { zh: "学习", yue: "学习" },
+            { zh: "读书", yue: "读书" },
+            { zh: "写", yue: "写" },
+            { zh: "画", yue: "画" },
+            { zh: "唱歌", yue: "唱歌" },
+            { zh: "跳舞", yue: "跳舞" },
+            { zh: "运动", yue: "运动" },
+            { zh: "游泳", yue: "游水" },
+            { zh: "跑步", yue: "跑步" },
+            { zh: "散步", yue: "散步" },
+            { zh: "旅行", yue: "旅行" },
+            { zh: "拍照", yue: "影相" },
+            { zh: "打电话", yue: "打电话" },
+            { zh: "发信息", yue: "发信息" },
+            { zh: "上网", yue: "上网" },
+            { zh: "做饭", yue: "煮饭" },
+            { zh: "洗碗", yue: "洗碗" },
+            { zh: "打扫", yue: "打扫" },
+            { zh: "洗衣服", yue: "洗衫" },
+            { zh: "洗澡", yue: "冲凉" },
+
+            // ---- 形容词 ----
+            { zh: "好", yue: "好" },
+            { zh: "很好", yue: "好好" },
+            { zh: "非常好", yue: "非常好" },
+            { zh: "坏", yue: "坏" },
+            { zh: "不好的", yue: "衰" },
+            { zh: "大", yue: "大" },
+            { zh: "小", yue: "细" },
+            { zh: "多", yue: "多" },
+            { zh: "少", yue: "少" },
+            { zh: "快", yue: "快" },
+            { zh: "慢", yue: "慢" },
+            { zh: "早", yue: "早" },
+            { zh: "晚", yue: "晚" },
+            { zh: "高", yue: "高" },
+            { zh: "低", yue: "低" },
+            { zh: "矮", yue: "矮" },
+            { zh: "胖", yue: "肥" },
+            { zh: "瘦", yue: "瘦" },
+            { zh: "年轻", yue: "后生" },
+            { zh: "年老", yue: "老" },
+            { zh: "新", yue: "新" },
+            { zh: "旧", yue: "旧" },
+            { zh: "漂亮", yue: "靓" },
+            { zh: "美丽", yue: "靓" },
+            { zh: "帅", yue: "靓仔" },
+            { zh: "可爱", yue: "得意" },
+            { zh: "有趣", yue: "有趣" },
+            { zh: "无聊", yue: "无聊" },
+            { zh: "容易", yue: "容易" },
+            { zh: "困难", yue: "困难" },
+            { zh: "简单", yue: "简单" },
+            { zh: "复杂", yue: "复杂" },
+            { zh: "清楚", yue: "清楚" },
+            { zh: "模糊", yue: "模糊" },
+            { zh: "安静", yue: "安静" },
+            { zh: "吵闹", yue: "嘈" },
+            { zh: "明亮", yue: "光猛" },
+            { zh: "黑暗", yue: "黑" },
+            { zh: "干净", yue: "干净" },
+            { zh: "肮脏", yue: "污糟" },
+            { zh: "整齐", yue: "整齐" },
+            { zh: "凌乱", yue: "乱" },
+            { zh: "安全", yue: "安全" },
+            { zh: "危险", yue: "危险" },
+            { zh: "幸福", yue: "幸福" },
+            { zh: "痛苦", yue: "痛苦" },
+            { zh: "快乐", yue: "快乐" },
+            { zh: "悲伤", yue: "悲伤" },
+            { zh: "兴奋", yue: "兴奋" },
+            { zh: "平静", yue: "平静" },
+            { zh: "紧张", yue: "紧张" },
+            { zh: "放松", yue: "放松" },
+            { zh: "骄傲", yue: "骄傲" },
+            { zh: "谦虚", yue: "谦虚" },
+            { zh: "勇敢", yue: "勇敢" },
+            { zh: "胆小", yue: "胆小" },
+            { zh: "聪明", yue: "聪明" },
+            { zh: "愚蠢", yue: "蠢" },
+            { zh: "勤奋", yue: "勤奋" },
+            { zh: "懒惰", yue: "懒" },
+            { zh: "诚实", yue: "诚实" },
+            { zh: "虚伪", yue: "虚伪" },
+            { zh: "善良", yue: "善良" },
+            { zh: "邪恶", yue: "邪恶" },
+            { zh: "大方", yue: "大方" },
+            { zh: "小气", yue: "小气" },
+            { zh: "开朗", yue: "开朗" },
+            { zh: "内向", yue: "内向" },
+            { zh: "热情", yue: "热情" },
+            { zh: "冷漠", yue: "冷漠" },
+            { zh: "细心", yue: "细心" },
+            { zh: "粗心", yue: "粗心" },
+            { zh: "耐心", yue: "耐心" },
+            { zh: "急躁", yue: "急躁" },
+            { zh: "认真", yue: "认真" },
+            { zh: "马虎", yue: "马虎" },
+            { zh: "积极", yue: "积极" },
+            { zh: "消极", yue: "消极" },
+            { zh: "乐观", yue: "乐观" },
+            { zh: "悲观", yue: "悲观" },
+            { zh: "热", yue: "热" },
+            { zh: "冷", yue: "冻" },
+            { zh: "温暖", yue: "温暖" },
+            { zh: "凉爽", yue: "凉爽" },
+            { zh: "潮湿", yue: "潮湿" },
+            { zh: "干燥", yue: "干燥" },
+            { zh: "对", yue: "啱" },
+            { zh: "不对", yue: "唔啱" },
+            { zh: "错", yue: "错" },
+
+            // ---- 时间 ----
+            { zh: "今天", yue: "今日" },
+            { zh: "明天", yue: "听日" },
+            { zh: "后天", yue: "后日" },
+            { zh: "昨天", yue: "寻日" },
+            { zh: "前天", yue: "前日" },
+            { zh: "现在", yue: "而家" },
+            { zh: "刚才", yue: "头先" },
+            { zh: "一会儿", yue: "一阵间" },
+            { zh: "等一下", yue: "等一阵" },
+            { zh: "马上", yue: "即刻" },
+            { zh: "立刻", yue: "即刻" },
+            { zh: "早上", yue: "朝早" },
+            { zh: "上午", yue: "上昼" },
+            { zh: "中午", yue: "中午" },
+            { zh: "下午", yue: "下昼" },
+            { zh: "傍晚", yue: "傍晚" },
+            { zh: "晚上", yue: "夜晚" },
+            { zh: "半夜", yue: "半夜" },
+            { zh: "凌晨", yue: "凌晨" },
+            { zh: "今年", yue: "今年" },
+            { zh: "明年", yue: "出年" },
+            { zh: "去年", yue: "旧年" },
+            { zh: "这个月", yue: "呢个月" },
+            { zh: "上个月", yue: "上个月" },
+            { zh: "下个月", yue: "下个月" },
+            { zh: "星期", yue: "星期" },
+            { zh: "星期一", yue: "星期一" },
+            { zh: "星期二", yue: "星期二" },
+            { zh: "星期三", yue: "星期三" },
+            { zh: "星期四", yue: "星期四" },
+            { zh: "星期五", yue: "星期五" },
+            { zh: "星期六", yue: "星期六" },
+            { zh: "星期日", yue: "星期日" },
+            { zh: "周末", yue: "周末" },
+
+            // ---- 地点 / 方位 ----
+            { zh: "这里", yue: "呢度" },
+            { zh: "那里", yue: "嗰度" },
+            { zh: "哪里", yue: "边度" },
+            { zh: "上面", yue: "上面" },
+            { zh: "下面", yue: "下面" },
+            { zh: "左边", yue: "左边" },
+            { zh: "右边", yue: "右边" },
+            { zh: "前面", yue: "前面" },
+            { zh: "后面", yue: "后面" },
+            { zh: "里面", yue: "入面" },
+            { zh: "外面", yue: "外面" },
+            { zh: "旁边", yue: "旁边" },
+            { zh: "对面", yue: "对面" },
+            { zh: "家", yue: "屋企" },
+            { zh: "房子", yue: "屋" },
+            { zh: "房间", yue: "房" },
+            { zh: "厨房", yue: "厨房" },
+            { zh: "卧室", yue: "睡房" },
+            { zh: "客厅", yue: "厅" },
+            { zh: "阳台", yue: "阳台" },
+            { zh: "厕所", yue: "厕所" },
+            { zh: "洗手间", yue: "洗手间" },
+            { zh: "学校", yue: "学校" },
+            { zh: "医院", yue: "医院" },
+            { zh: "餐厅", yue: "餐厅" },
+            { zh: "商店", yue: "商店" },
+            { zh: "超市", yue: "超市" },
+            { zh: "市场", yue: "街市" },
+            { zh: "公园", yue: "公园" },
+            { zh: "车站", yue: "车站" },
+            { zh: "机场", yue: "机场" },
+            { zh: "酒店", yue: "酒店" },
+            { zh: "银行", yue: "银行" },
+            { zh: "邮局", yue: "邮局" },
+            { zh: "图书馆", yue: "图书馆" },
+            { zh: "电影院", yue: "戏院" },
+            { zh: "体育馆", yue: "体育馆" },
+
+            // ---- 食物 ----
+            { zh: "米饭", yue: "饭" },
+            { zh: "面条", yue: "面" },
+            { zh: "面包", yue: "面包" },
+            { zh: "饺子", yue: "饺子" },
+            { zh: "包子", yue: "包" },
+            { zh: "馒头", yue: "馒头" },
+            { zh: "粥", yue: "粥" },
+            { zh: "汤", yue: "汤" },
+            { zh: "菜", yue: "𩠌" },
+            { zh: "肉", yue: "肉" },
+            { zh: "鱼", yue: "鱼" },
+            { zh: "虾", yue: "虾" },
+            { zh: "鸡蛋", yue: "鸡蛋" },
+            { zh: "牛奶", yue: "牛奶" },
+            { zh: "水", yue: "水" },
+            { zh: "茶", yue: "茶" },
+            { zh: "咖啡", yue: "咖啡" },
+            { zh: "果汁", yue: "果汁" },
+            { zh: "啤酒", yue: "啤酒" },
+            { zh: "红酒", yue: "红酒" },
+            { zh: "水果", yue: "生果" },
+            { zh: "苹果", yue: "苹果" },
+            { zh: "香蕉", yue: "香蕉" },
+            { zh: "橙", yue: "橙" },
+            { zh: "西瓜", yue: "西瓜" },
+            { zh: "葡萄", yue: "提子" },
+            { zh: "草莓", yue: "草莓" },
+            { zh: "蛋糕", yue: "蛋糕" },
+            { zh: "糖果", yue: "糖" },
+            { zh: "冰淇淋", yue: "雪糕" },
+
+            // ---- 购物 ----
+            { zh: "买", yue: "买" },
+            { zh: "卖", yue: "卖" },
+            { zh: "多少钱", yue: "几多钱" },
+            { zh: "便宜", yue: "平" },
+            { zh: "贵", yue: "贵" },
+            { zh: "太贵了", yue: "太贵啦" },
+            { zh: "便宜一点", yue: "平啲" },
+            { zh: "可以便宜点吗", yue: "可唔可以平啲" },
+            { zh: "我要这个", yue: "我要呢个" },
+            { zh: "那个", yue: "嗰个" },
+            { zh: "这个", yue: "呢个" },
+            { zh: "那些", yue: "嗰啲" },
+            { zh: "这些", yue: "呢啲" },
+            { zh: "衣服", yue: "衫" },
+            { zh: "鞋子", yue: "鞋" },
+            { zh: "帽子", yue: "帽" },
+            { zh: "眼镜", yue: "眼镜" },
+            { zh: "手表", yue: "手表" },
+            { zh: "包", yue: "袋" },
+            { zh: "钱包", yue: "银包" },
+            { zh: "手机", yue: "手机" },
+            { zh: "电脑", yue: "电脑" },
+            { zh: "电视", yue: "电视" },
+            { zh: "书", yue: "书" },
+            { zh: "笔", yue: "笔" },
+            { zh: "纸", yue: "纸" },
+
+            // ---- 交通 ----
+            { zh: "汽车", yue: "汽车" },
+            { zh: "出租车", yue: "的士" },
+            { zh: "公交车", yue: "巴士" },
+            { zh: "地铁", yue: "地铁" },
+            { zh: "火车", yue: "火车" },
+            { zh: "飞机", yue: "飞机" },
+            { zh: "船", yue: "船" },
+            { zh: "自行车", yue: "单车" },
+            { zh: "摩托车", yue: "电单车" },
+            { zh: "开车", yue: "揸车" },
+            { zh: "坐车", yue: "搭车" },
+            { zh: "走路", yue: "行路" },
+            { zh: "去哪里", yue: "去边度" },
+            { zh: "怎么走", yue: "点行" },
+            { zh: "远吗", yue: "远唔远" },
+            { zh: "近吗", yue: "近唔近" },
+
+            // ---- 天气 ----
+            { zh: "天气", yue: "天气" },
+            { zh: "下雨", yue: "落雨" },
+            { zh: "下雪", yue: "落雪" },
+            { zh: "刮风", yue: "吹风" },
+            { zh: "晴天", yue: "晴天" },
+            { zh: "阴天", yue: "阴天" },
+            { zh: "多云", yue: "多云" },
+            { zh: "雷雨", yue: "雷雨" },
+            { zh: "台风", yue: "台风" },
+            { zh: "温度", yue: "温度" },
+            { zh: "摄氏度", yue: "度" },
+            { zh: "热", yue: "热" },
+            { zh: "冷", yue: "冻" },
+            { zh: "凉快", yue: "凉快" },
+            { zh: "暖和", yue: "和暖" },
+
+            // ---- 日常用语 ----
+            { zh: "你好", yue: "你好" },
+            { zh: "您好", yue: "您好" },
+            { zh: "早上好", yue: "早晨" },
+            { zh: "中午好", yue: "中午好" },
+            { zh: "下午好", yue: "午安" },
+            { zh: "晚上好", yue: "晚安" },
+            { zh: "再见", yue: "再见" },
+            { zh: "拜拜", yue: "拜拜" },
+            { zh: "谢谢", yue: "多谢" },
+            { zh: "非常感谢", yue: "好多谢" },
+            { zh: "不客气", yue: "唔使客气" },
+            { zh: "对不起", yue: "对唔住" },
+            { zh: "没关系", yue: "冇关系" },
+            { zh: "不好意思", yue: "唔好意思" },
+            { zh: "打扰了", yue: "打扰晒" },
+            { zh: "请", yue: "请" },
+            { zh: "请进", yue: "请入" },
+            { zh: "请坐", yue: "请坐" },
+            { zh: "请喝茶", yue: "请饮茶" },
+            { zh: "慢走", yue: "慢行" },
+            { zh: "小心", yue: "小心" },
+            { zh: "注意安全", yue: "注意安全" },
+            { zh: "保重", yue: "保重" },
+            { zh: "加油", yue: "加油" },
+            { zh: "恭喜", yue: "恭喜" },
+            { zh: "生日快乐", yue: "生日快乐" },
+            { zh: "新年快乐", yue: "新年快乐" },
+            { zh: "身体健康", yue: "身体健康" },
+            { zh: "万事如意", yue: "万事如意" },
+            { zh: "我很高兴", yue: "我好开心" },
+            { zh: "我很喜欢", yue: "我好钟意" },
+            { zh: "我明白了", yue: "我明白了" },
+            { zh: "我懂了", yue: "我明" },
+            { zh: "你说什么", yue: "你讲乜嘢" },
+            { zh: "我听不懂", yue: "我听唔明" },
+            { zh: "请再说一遍", yue: "请再讲多次" },
+            { zh: "慢一点说", yue: "慢啲讲" },
+            { zh: "快一点", yue: "快啲" },
+            { zh: "好一点", yue: "好啲" },
+            { zh: "多一点", yue: "多啲" },
+            { zh: "少一点", yue: "少啲" },
+
+            // ---- 家庭 ----
+            { zh: "爸爸", yue: "爸爸" },
+            { zh: "爹地", yue: "老窦" },
+            { zh: "妈妈", yue: "妈妈" },
+            { zh: "妈咪", yue: "老母" },
+            { zh: "哥哥", yue: "哥哥" },
+            { zh: "姐姐", yue: "姐姐" },
+            { zh: "弟弟", yue: "细佬" },
+            { zh: "妹妹", yue: "妹妹" },
+            { zh: "儿子", yue: "仔" },
+            { zh: "女儿", yue: "女" },
+            { zh: "孩子", yue: "细路" },
+            { zh: "爷爷", yue: "爷爷" },
+            { zh: "奶奶", yue: "嫲嫲" },
+            { zh: "外公", yue: "公公" },
+            { zh: "外婆", yue: "婆婆" },
+            { zh: "叔叔", yue: "叔叔" },
+            { zh: "婶婶", yue: "婶婶" },
+            { zh: "阿姨", yue: "阿姨" },
+            { zh: "朋友", yue: "朋友" },
+            { zh: "同学", yue: "同学" },
+            { zh: "同事", yue: "同事" },
+            { zh: "邻居", yue: "隔篱" },
+
+            // ---- 工作 ----
+            { zh: "工作", yue: "工作" },
+            { zh: "上班", yue: "返工" },
+            { zh: "下班", yue: "收工" },
+            { zh: "加班", yue: "加班" },
+            { zh: "请假", yue: "请假" },
+            { zh: "放假", yue: "放假" },
+            { zh: "休息", yue: "休息" },
+            { zh: "开会", yue: "开会" },
+            { zh: "老板", yue: "老板" },
+            { zh: "经理", yue: "经理" },
+            { zh: "同事", yue: "同事" },
+            { zh: "客户", yue: "客户" },
+            { zh: "公司", yue: "公司" },
+            { zh: "办公室", yue: "办公室" },
+            { zh: "工资", yue: "人工" },
+            { zh: "奖金", yue: "奖金" },
+
+            // ---- 教育 ----
+            { zh: "老师", yue: "老师" },
+            { zh: "学生", yue: "学生" },
+            { zh: "校长", yue: "校长" },
+            { zh: "考试", yue: "考试" },
+            { zh: "作业", yue: "功课" },
+            { zh: "上课", yue: "上课" },
+            { zh: "下课", yue: "落堂" },
+            { zh: "放学", yue: "放学" },
+            { zh: "学", yue: "学" },
+            { zh: "教", yue: "教" },
+
+            // ---- 医疗 ----
+            { zh: "医生", yue: "医生" },
+            { zh: "护士", yue: "护士" },
+            { zh: "病人", yue: "病人" },
+            { zh: "看病", yue: "睇病" },
+            { zh: "吃药", yue: "食药" },
+            { zh: "打针", yue: "打针" },
+            { zh: "手术", yue: "手术" },
+            { zh: "感冒", yue: "感冒" },
+            { zh: "发烧", yue: "发烧" },
+            { zh: "咳嗽", yue: "咳" },
+            { zh: "头痛", yue: "头痛" },
+            { zh: "肚子痛", yue: "肚痛" },
+            { zh: "牙痛", yue: "牙痛" },
+            { zh: "医院", yue: "医院" },
+
+            // ---- 数字 ----
+            { zh: "零", yue: "零" },
+            { zh: "一", yue: "一" },
+            { zh: "二", yue: "二" },
+            { zh: "两", yue: "两" },
+            { zh: "三", yue: "三" },
+            { zh: "四", yue: "四" },
+            { zh: "五", yue: "五" },
+            { zh: "六", yue: "六" },
+            { zh: "七", yue: "七" },
+            { zh: "八", yue: "八" },
+            { zh: "九", yue: "九" },
+            { zh: "十", yue: "十" },
+            { zh: "二十", yue: "二十" },
+            { zh: "三十", yue: "三十" },
+            { zh: "一百", yue: "一百" },
+            { zh: "一千", yue: "一千" },
+            { zh: "一万", yue: "一万" },
+            { zh: "百万", yue: "百万" },
+            { zh: "亿", yue: "亿" },
+            { zh: "第一", yue: "第一" },
+            { zh: "第二", yue: "第二" },
+            { zh: "第三", yue: "第三" },
+
+            // ---- 量词 ----
+            { zh: "个", yue: "个" },
+            { zh: "只", yue: "只" },
+            { zh: "条", yue: "条" },
+            { zh: "张", yue: "张" },
+            { zh: "把", yue: "把" },
+            { zh: "块", yue: "块" },
+            { zh: "件", yue: "件" },
+            { zh: "双", yue: "双" },
+            { zh: "对", yue: "对" },
+            { zh: "副", yue: "副" },
+            { zh: "斤", yue: "斤" },
+            { zh: "公斤", yue: "公斤" },
+            { zh: "克", yue: "克" },
+
+            // ---- 连接词 / 助词 ----
+            { zh: "和", yue: "同" },
+            { zh: "与", yue: "同" },
+            { zh: "跟", yue: "同" },
+            { zh: "的", yue: "嘅" },
+            { zh: "了", yue: "咗" },
+            { zh: "着", yue: "紧" },
+            { zh: "过", yue: "过" },
+            { zh: "地", yue: "咁" },
+            { zh: "得", yue: "得" },
+            { zh: "吧", yue: "啦" },
+            { zh: "吗", yue: "嘅" },
+            { zh: "呢", yue: "呢" },
+            { zh: "啊", yue: "啊" },
+            { zh: "哦", yue: "哦" },
+            { zh: "嗯", yue: "嗯" },
+            { zh: "啦", yue: "啦" },
+            { zh: "咯", yue: "咯" },
+            { zh: "啩", yue: "啩" },
+
+            // ---- 语气 / 口头 ----
+            { zh: "是啊", yue: "系啊" },
+            { zh: "是啊", yue: "系呀" },
+            { zh: "好吧", yue: "好啦" },
+            { zh: "好的", yue: "好嘅" },
+            { zh: "是的", yue: "系嘅" },
+            { zh: "不是吧", yue: "唔系挂" },
+            { zh: "真的吗", yue: "真嘅" },
+            { zh: "真的", yue: "真系" },
+            { zh: "当然", yue: "当然" },
+            { zh: "一定", yue: "一定" },
+            { zh: "可能", yue: "可能" },
+            { zh: "大概", yue: "大概" },
+            { zh: "差不多", yue: "差唔多" },
+            { zh: "没关系", yue: "唔紧要" },
+            { zh: "没事", yue: "冇事" },
+            { zh: "没事的", yue: "冇事嘅" },
+            { zh: "随便", yue: "随便" },
+            { zh: "无所谓", yue: "冇所谓" },
+            { zh: "算了", yue: "算啦" },
+
+            // ---- 其他常用 ----
+            { zh: "东西", yue: "嘢" },
+            { zh: "事情", yue: "事" },
+            { zh: "问题", yue: "问题" },
+            { zh: "办法", yue: "办法" },
+            { zh: "主意", yue: "主意" },
+            { zh: "消息", yue: "消息" },
+            { zh: "新闻", yue: "新闻" },
+            { zh: "故事", yue: "故事" },
+            { zh: "笑话", yue: "笑话" },
+            { zh: "游戏", yue: "游戏" },
+            { zh: "比赛", yue: "比赛" },
+            { zh: "活动", yue: "活动" },
+            { zh: "计划", yue: "计划" },
+            { zh: "梦想", yue: "梦想" },
+            { zh: "未来", yue: "未来" },
+            { zh: "希望", yue: "希望" },
+            { zh: "相信", yue: "相信" },
+            { zh: "努力", yue: "努力" },
+            { zh: "奋斗", yue: "奋斗" },
+            { zh: "成功", yue: "成功" },
+            { zh: "失败", yue: "失败" },
+            { zh: "经验", yue: "经验" },
+            { zh: "教训", yue: "教训" },
+            { zh: "机会", yue: "机会" },
+            { zh: "挑战", yue: "挑战" },
+            { zh: "改变", yue: "改变" },
+            { zh: "发展", yue: "发展" },
+            { zh: "进步", yue: "进步" },
+            { zh: "退步", yue: "退步" },
+            { zh: "坚持", yue: "坚持" },
+            { zh: "放弃", yue: "放弃" },
+            { zh: "选择", yue: "选择" },
+            { zh: "决定", yue: "决定" },
+            { zh: "考虑", yue: "考虑" },
+            { zh: "同意", yue: "同意" },
+            { zh: "反对", yue: "反对" },
+            { zh: "支持", yue: "支持" },
+            { zh: "帮助", yue: "帮助" },
+            { zh: "感谢", yue: "感谢" },
+            { zh: "祝福", yue: "祝福" }
+        ];
+
+        // ============================================================
+        //  2. 构建词典索引
+        // ============================================================
+        // 普→粤
+        const zhToYueMap = new Map();
+        // 粤→普
+        const yueToZhMap = new Map();
+
+        // 按长度降序排序，优先匹配长词
+        const sortedDict = [...DICT_DATA].sort((a, b) => b.zh.length - a.zh.length || a.zh.localeCompare(b.zh));
+
+        sortedDict.forEach(item => {
+            const zh = item.zh.trim();
+            const yue = item.yue.trim();
+            if (zh && yue) {
+                if (!zhToYueMap.has(zh)) {
+                    zhToYueMap.set(zh, yue);
+                }
+                if (!yueToZhMap.has(yue)) {
+                    yueToZhMap.set(yue, zh);
+                }
+            }
+        });
+
+        // 额外：为粤→普增加反向映射（有些词粤语和普通话相同，但为了保证双向，补充一些）
+        // 但我们已经通过上面的循环构建了双向映射，对于一一对应的词条已经OK。
+        // 不过有些词可能粤语和普通话相同，但map中已经存在。
+
+        // 统计词条数
+        const dictCount = zhToYueMap.size;
+        document.getElementById('dictCount').textContent = dictCount;
+
+        // ============================================================
+        //  3. 翻译引擎
+        // ============================================================
+        function translate(text, direction) {
+            if (!text || !text.trim()) return '';
+
+            const isZhToYue = direction === 'zh2yue';
+            const map = isZhToYue ? zhToYueMap : yueToZhMap;
+
+            // 对文本进行分词处理：保留标点和空格，按词匹配
+            // 使用正则匹配中文字符、英文、数字、标点等
+            const tokens = tokenize(text);
+
+            const result = tokens.map(token => {
+                // 如果是纯标点或空格，保留
+                if (/^[\s\p{P}\p{S}]+$/u.test(token)) {
+                    return token;
+                }
+
+                // 尝试匹配词典（从长到短）
+                let matched = false;
+                let translated = token;
+
+                // 按长度从长到短尝试匹配
+                const keys = Array.from(map.keys()).sort((a, b) => b.length - a.length);
+                for (const key of keys) {
+                    if (token === key) {
+                        translated = map.get(key);
+                        matched = true;
+                        break;
+                    }
+                }
+
+                // 如果没有完全匹配，尝试包含匹配（用于句子中的词语替换）
+                // 但为了保持简单，这里只做精确匹配
+                // 对于未匹配的词汇，保留原样
+                return translated;
+            });
+
+            return result.join('');
+        }
+
+        // 分词函数：将文本分割为词语和标点符号
+        function tokenize(text) {
+            // 使用正则匹配：中文词、英文词、数字、标点、空格
+            // 这里简单处理：按字符遍历，保留连续的字母数字中文，标点和空格单独
+            const tokens = [];
+            let current = '';
+
+            for (const char of text) {
+                // 判断是否为中文字符、字母、数字
+                const isWordChar = /[\u4e00-\u9fff\u3400-\u4dbf\u{20000}-\u{2a6df}\u{2a700}-\u{2b73f}\u{2b740}-\u{2b81f}\u{2b820}-\u{2ceaf}\u{2ceb0}-\u{2ebef}a-zA-Z0-9]/u.test(
+                    char);
+
+                if (isWordChar) {
+                    current += char;
+                } else {
+                    // 如果有累积的单词，push
+                    if (current) {
+                        tokens.push(current);
+                        current = '';
+                    }
+                    // 标点/空格单独作为一个token
+                    tokens.push(char);
+                }
+            }
+            if (current) {
+                tokens.push(current);
+            }
+            return tokens;
+        }
+
+        // 增强翻译：对于句子，尝试匹配短语（使用最大匹配）
+        function translateEnhanced(text, direction) {
+            if (!text || !text.trim()) return '';
+
+            const isZhToYue = direction === 'zh2yue';
+            const map = isZhToYue ? zhToYueMap : yueToZhMap;
+
+            let result = '';
+            let i = 0;
+            const len = text.length;
+
+            // 获取所有key并按长度降序
+            const keys = Array.from(map.keys()).sort((a, b) => b.length - a.length);
+
+            while (i < len) {
+                let matched = false;
+                // 从当前位置开始，尝试匹配最长的词
+                for (const key of keys) {
+                    if (i + key.length <= len && text.substring(i, i + key.length) === key) {
+                        result += map.get(key);
+                        i += key.length;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    // 检查是否为标点或空格
+                    const char = text[i];
+                    if (/[\s\p{P}\p{S}]/u.test(char)) {
+                        result += char;
+                    } else {
+                        // 未匹配的字符保留
+                        result += char;
+                    }
+                    i++;
+                }
+            }
+
+            return result;
+        }
+
+        // 使用增强翻译
+        function translateText(text, direction) {
+            return translateEnhanced(text, direction);
+        }
+
+        // ============================================================
+        //  4. UI 交互
+        // ============================================================
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const btnTranslate = document.getElementById('btnTranslate');
+        const btnSwap = document.getElementById('btnSwap');
+        const btnClear = document.getElementById('btnClear');
+        const btnCopy = document.getElementById('btnCopy');
+        const dirZhToYue = document.getElementById('dirZhToYue');
+        const dirYueToZh = document.getElementById('dirYueToZh');
+        const inputLangTag = document.getElementById('inputLangTag');
+        const outputLangTag = document.getElementById('outputLangTag');
+
+        let currentDirection = 'zh2yue'; // 'zh2yue' 或 'yue2zh'
+
+        // 更新语言标签
+        function updateLangTags() {
+            if (currentDirection === 'zh2yue') {
+                inputLangTag.textContent = '普通话';
+                outputLangTag.textContent = '粤语';
+                dirZhToYue.classList.add('active');
+                dirYueToZh.classList.remove('active');
+            } else {
+                inputLangTag.textContent = '粤语';
+                outputLangTag.textContent = '普通话';
+                dirYueToZh.classList.add('active');
+                dirZhToYue.classList.remove('active');
+            }
+        }
+
+        // 执行翻译
+        function doTranslate() {
+            const text = inputText.value;
+            if (!text.trim()) {
+                outputText.value = '';
+                return;
+            }
+            const result = translateText(text, currentDirection);
+            outputText.value = result;
+        }
+
+        // 交换输入输出
+        function swapContent() {
+            const input = inputText.value;
+            const output = outputText.value;
+            inputText.value = output;
+            outputText.value = input;
+            // 自动翻译新的输入
+            doTranslate();
+        }
+
+        // 清空
+        function clearAll() {
+            inputText.value = '';
+            outputText.value = '';
+            inputText.focus();
+        }
+
+        // 复制结果
+        function copyResult() {
+            const text = outputText.value;
+            if (!text) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('已复制到剪贴板');
+                }).catch(() => {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已复制到剪贴板');
+            } catch (e) {
+                showToast('复制失败，请手动复制');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 简易Toast
+        function showToast(msg) {
+            const old = document.querySelector('.toast-msg');
+            if (old) old.remove();
+
+            const div = document.createElement('div');
+            div.className = 'toast-msg';
+            div.textContent = msg;
+            Object.assign(div.style, {
+                position: 'fixed',
+                bottom: '30px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: '#0f172a',
+                color: '#fff',
+                padding: '10px 24px',
+                borderRadius: '30px',
+                fontSize: '14px',
+                fontWeight: '500',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                zIndex: '999',
+                opacity: '0',
+                transition: 'opacity 0.3s ease',
+                fontFamily: 'inherit',
+                maxWidth: '90%',
+                textAlign: 'center'
+            });
+            document.body.appendChild(div);
+
+            requestAnimationFrame(() => {
+                div.style.opacity = '1';
+            });
+
+            setTimeout(() => {
+                div.style.opacity = '0';
+                setTimeout(() => div.remove(), 400);
+            }, 1800);
+        }
+
+        // 事件绑定
+        btnTranslate.addEventListener('click', doTranslate);
+
+        btnSwap.addEventListener('click', swapContent);
+
+        btnClear.addEventListener('click', clearAll);
+
+        btnCopy.addEventListener('click', copyResult);
+
+        dirZhToYue.addEventListener('click', function() {
+            if (currentDirection === 'zh2yue') return;
+            currentDirection = 'zh2yue';
+            updateLangTags();
+            // 清空结果，让用户重新翻译
+            outputText.value = '';
+            inputText.focus();
+        });
+
+        dirYueToZh.addEventListener('click', function() {
+            if (currentDirection === 'yue2zh') return;
+            currentDirection = 'yue2zh';
+            updateLangTags();
+            outputText.value = '';
+            inputText.focus();
+        });
+
+        // 快捷键：Ctrl+Enter 翻译
+        inputText.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                doTranslate();
+            }
+        });
+
+        // 自动翻译（防抖）
+        let debounceTimer = null;
+        inputText.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                if (inputText.value.trim()) {
+                    doTranslate();
+                } else {
+                    outputText.value = '';
+                }
+            }, 400);
+        });
+
+        // 初始化
+        updateLangTags();
+        // 显示欢迎示例
+        inputText.value = '你好，欢迎使用粤语翻译工具！';
+        doTranslate();
+
+        // 点击输入框自动选中内容
+        inputText.addEventListener('focus', function() {
+            this.select();
+        });
+
+        // 响应式调整
+        function adjustHeight() {
+            // 简单处理：在移动设备上降低textarea高度
+            if (window.innerWidth < 700) {
+                document.querySelectorAll('.panel textarea').forEach(el => {
+                    if (!el.dataset.origHeight) {
+                        el.dataset.origHeight = el.style.height || '140px';
+                    }
+                    el.style.height = '120px';
+                });
+            } else {
+                document.querySelectorAll('.panel textarea').forEach(el => {
+                    if (el.dataset.origHeight) {
+                        el.style.height = el.dataset.origHeight;
+                    } else {
+                        el.style.height = '180px';
+                    }
+                });
+            }
+        }
+
+        window.addEventListener('resize', adjustHeight);
+        adjustHeight();
+
+        console.log('🀄 粤语翻译工具已加载，词典词条数:', dictCount);
+        console.log('💡 快捷键: Ctrl+Enter 翻译');
+        console.log('📖 支持普→粤 和 粤→普 双向翻译');
+    </script>
+
+</body>
+</html>
